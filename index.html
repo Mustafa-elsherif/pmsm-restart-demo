@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMSM Rotor Temperature After Restart</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f6f6f4; color: #1d1d1b; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  p.lead { margin: 0 0 24px; color: #555; line-height: 1.5; }
+  .box { background: #fff; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  label { display: block; font-size: 13px; color: #444; margin-bottom: 4px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; font-size: 15px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+  button { padding: 10px 16px; border: 1px solid #1d1d1b; background: #fff; cursor: pointer; font-size: 14px; }
+  button.main { background: #1d1d1b; color: #fff; }
+  .result { font-size: 18px; line-height: 1.6; }
+  .big { font-size: 34px; font-weight: bold; }
+  .error { color: #b00020; white-space: pre-line; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
+  th, td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  small { color: #666; }
+</style>
+</head>
+<body>
+<main>
+  <h1>PMSM Rotor Temperature After a Monitoring Restart</h1>
+  <p class="lead">Enter the motor readings since the monitoring system restarted. The model does not know the rotor temperature before the restart, so it gives an estimate and an interval that covers all possible starting temperatures.</p>
+
+  <div class="box">
+    <div class="grid">
+      <div><label for="ambient">Ambient temperature (°C)</label><input id="ambient" type="number" step="any" value="24.1"></div>
+      <div><label for="coolant">Coolant temperature (°C)</label><input id="coolant" type="number" step="any" value="19.1"></div>
+      <div><label for="motor_speed">Motor speed (rpm)</label><input id="motor_speed" type="number" step="any" value="5000"></div>
+      <div><label for="i_d">Current i_d (A)</label><input id="i_d" type="number" step="any" value="-138.4"></div>
+      <div><label for="i_q">Current i_q (A)</label><input id="i_q" type="number" step="any" value="53.4"></div>
+      <div><label for="u_d">Voltage u_d (V)</label><input id="u_d" type="number" step="any" value="-96.4"></div>
+      <div><label for="u_q">Voltage u_q (V)</label><input id="u_q" type="number" step="any" value="87.2"></div>
+      <div><label for="minutes">Minutes since restart</label><input id="minutes" type="number" step="1" min="1" max="240" value="30"></div>
+    </div>
+    <div class="row">
+      <button class="main" onclick="run()">Predict</button>
+      <button onclick="example('heavy')">Example: heavy load</button>
+      <button onclick="example('light')">Example: light load</button>
+      <button onclick="example('stopped')">Example: motor stopped</button>
+    </div>
+    <p><small>The readings are kept constant for the whole time since the restart. Examples come from profile 17 of the dataset.</small></p>
+  </div>
+
+  <div class="box" id="out"><span>Press Predict to see the result.</span></div>
+</main>
+
+<script>
+const FIELDS = ["u_d", "u_q", "i_d", "i_q", "motor_speed", "ambient", "coolant"];
+const EXAMPLES = {
+  heavy:   {ambient: 24.1, coolant: 19.1, motor_speed: 5000, i_d: -138.4, i_q: 53.4, u_d: -96.4, u_q: 87.2},
+  light:   {ambient: 24.7, coolant: 18.8, motor_speed: 5000, i_d: -97.3, i_q: 0.8, u_d: -6.3, u_q: 130.8},
+  stopped: {ambient: 24.0, coolant: 19.0, motor_speed: 0, i_d: 0, i_q: 0, u_d: 0, u_q: 0},
+};
+const USE_API = ["localhost", "127.0.0.1"].includes(location.hostname);
+
+function example(name) {
+  for (const [k, v] of Object.entries(EXAMPLES[name])) document.getElementById(k).value = v;
+}
+
+function readForm() {
+  const row = {};
+  for (const f of FIELDS) {
+    const v = document.getElementById(f).value;
+    if (v === "") throw new Error("Please fill in " + f + ".");
+    row[f] = Number(v);
+  }
+  const minutes = Number(document.getElementById("minutes").value);
+  if (!(minutes >= 1 && minutes <= 240)) throw new Error("Minutes since restart must be between 1 and 240.");
+  return {row, minutes};
+}
+
+async function predictApi(row, minutes) {
+  const readings = Array(minutes * 120).fill(row);
+  const res = await fetch("/predict", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({readings}),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error((data.details || [data.error]).join("\n"));
+  return data;
+}
+
+// Same model math as src/thermal.py, used when the page runs without the backend (online demo).
+let MODEL = null;
+async function predictLocal(row, minutes) {
+  if (!MODEL) MODEL = await (await fetch("model.json")).json();
+  const i_s = Math.hypot(row.i_d, row.i_q), u_s = Math.hypot(row.u_d, row.u_q);
+  const spd = row.motor_speed / 1000, i_s2 = i_s * i_s / 1e4;
+  const values = {...row, i_s, u_s, i_s2, spd, spd2: spd * spd, spd_is2: spd * i_s2};
+  const x = MODEL.inputs.map(name => values[name]).concat([1]);
+  const n = minutes * 6;
+  const a0 = Math.exp(-MODEL.step_seconds / (MODEL.start_tau * 60));
+  const base = new Array(n).fill(0);
+  MODEL.taus.forEach((tau, t) => {
+    const a = Math.exp(-MODEL.step_seconds / (tau * 60));
+    let s = new Array(x.length).fill(0);
+    for (let k = 0; k < n; k++) {
+      for (let j = 0; j < x.length; j++) base[k] += s[j] * MODEL.coef[t * x.length + j];
+      s = s.map((v, j) => a * v + (1 - a) * x[j]);
+    }
+  });
+  const history = [];
+  let last = null;
+  for (let k = 0; k < n; k++) {
+    const d = Math.pow(a0, k);
+    const low = d * (row.ambient + MODEL.low) + base[k] - MODEL.margin;
+    const high = d * (row.ambient + MODEL.high) + base[k] + MODEL.margin;
+    last = {estimate: (low + high) / 2, low, high};
+    if (k % 6 === 0) history.push({minute: k / 6, ...last});
+  }
+  const r = v => Math.round(v * 10) / 10;
+  return {minutes_since_restart: minutes, estimate: r(last.estimate), low: r(last.low), high: r(last.high),
+          history: history.map(h => ({minute: h.minute, estimate: r(h.estimate), low: r(h.low), high: r(h.high)}))};
+}
+
+async function run() {
+  const out = document.getElementById("out");
+  out.innerHTML = "Working...";
+  try {
+    const {row, minutes} = readForm();
+    const d = USE_API ? await predictApi(row, minutes) : await predictLocal(row, minutes);
+    const rows = d.history.filter(h => h.minute % 5 === 0)
+      .map(h => `<tr><td>${h.minute}</td><td>${h.estimate}</td><td>${h.low} to ${h.high}</td><td>${(h.high - h.low).toFixed(1)}</td></tr>`).join("");
+    out.innerHTML = `
+      <div class="result">
+        After <b>${d.minutes_since_restart} min</b> the rotor temperature is about
+        <div class="big">${d.estimate} °C</div>
+        It is between <b>${d.low} °C</b> and <b>${d.high} °C</b> (90% interval).
+      </div>
+      <table>
+        <tr><th>Minute</th><th>Estimate (°C)</th><th>Interval (°C)</th><th>Width (°C)</th></tr>
+        ${rows}
+      </table>
+      <p><small>${USE_API ? "Computed by the FastAPI backend." : "Online demo: computed in the browser with the same saved model."}</small></p>`;
+  } catch (e) {
+    out.innerHTML = `<div class="error">${e.message}</div>`;
+  }
+}
+</script>
+</body>
+</html>
