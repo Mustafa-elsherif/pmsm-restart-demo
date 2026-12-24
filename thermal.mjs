@@ -56,6 +56,9 @@ export function predict(model, row, minutes) {
   return { minutes_since_restart: minutes, ...round(last), history: history.map(round) };
 }
 
+/** The recorder and the model hold four hours. */
+export const LONGEST = 240;
+
 /** The model's input vector for one row of readings, with the constant term last. */
 function inputs(model, row) {
   const values = features(row);
@@ -75,13 +78,25 @@ function inputs(model, row) {
  */
 export function simulate(model, blocks) {
   if (!blocks.length) throw new RangeError("the programme needs at least one block");
-  const perMinute = 60 / model.step_seconds;
   const total = blocks.reduce((sum, b) => sum + b.minutes, 0);
-  if (!(blocks.every((b) => Number.isInteger(b.minutes) && b.minutes >= 1) && total <= 240)) {
+  if (!(blocks.every((b) => Number.isInteger(b.minutes) && b.minutes >= 1) && total <= LONGEST)) {
     throw new RangeError("blocks must be whole minutes and at most 240 in all");
   }
-  const n = total * perMinute;
-  const ambient = blocks[0].row.ambient;
+  const perMinute = 60 / model.step_seconds;
+  return follow(model, blocks.map((b) => ({ row: b.row, steps: b.minutes * perMinute })));
+}
+
+/** The model over a log with one row of readings for every model step. */
+export function simulateLog(model, rows) {
+  if (!rows.length) throw new RangeError("the log needs at least one step");
+  if (rows.length > (LONGEST * 60) / model.step_seconds) throw new RangeError("the log is longer than 240 minutes");
+  return follow(model, rows.map((row) => ({ row, steps: 1 })));
+}
+
+function follow(model, parts) {
+  const perMinute = 60 / model.step_seconds;
+  const n = parts.reduce((sum, p) => sum + p.steps, 0);
+  const ambient = parts[0].row.ambient;
   const width = model.inputs.length + 1;
   const keep = model.taus.map((tau) => Math.exp(-model.step_seconds / (tau * 60)));
   const fadeStep = Math.exp(-model.step_seconds / (model.start_tau * 60));
@@ -89,9 +104,9 @@ export function simulate(model, blocks) {
   const forced = new Float64Array(n);
   const fade = new Float64Array(n);
   let k = 0;
-  for (const block of blocks) {
-    const x = inputs(model, block.row);
-    for (const end = k + block.minutes * perMinute; k < end; k++) {
+  for (const part of parts) {
+    const x = inputs(model, part.row);
+    for (const end = k + part.steps; k < end; k++) {
       fade[k] = Math.pow(fadeStep, k);
       let sum = 0;
       for (let i = 0; i < state.length; i++) {
@@ -106,7 +121,7 @@ export function simulate(model, blocks) {
   return {
     steps: n,
     perMinute,
-    minutes: total,
+    minutes: n / perMinute,
     ambient,
     forced,
     fade,
