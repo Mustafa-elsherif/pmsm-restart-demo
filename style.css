@@ -43,3 +43,34 @@ a { color: var(--knob); text-underline-offset: 4px; }
 figure img { display: block; width: 100%; height: auto; }
 .opening img { max-height: 400px; object-fit: cover; object-position: 50% 62%; }
 figcaption { margin-block-start: 6px; font-size: 0.86rem; line-height: 1.5; color: var(--quiet); }
+
+/* The recorder: a printed scale, then the paper with its sprocket holes. */
+.recorder { direction: ltr; }
+.scale { position: relative; height: 58px; background: var(--burgundy); color: #fff; padding-inline: var(--from, 100px) var(--to, 40px); }
+.scale output { position: absolute; left: 0; width: var(--from, 100px); padding: 0 14px; text-align: right; font-weight: 600; font-size: 1.35rem; line-height: 58px; }
+.scale input[type=range] { width: calc(100% + 26px); margin: 0 -13px; height: 58px; }
+.paper-window { position: relative; background: var(--paper); border-block-end: 1px solid var(--edge); padding-block: 22px; }
+.paper-window::before, .paper-window::after { content: ""; position: absolute; inset-inline: 0; height: 22px; background: radial-gradient(circle at 14px 11px, #5b6462 0 4.2px, transparent 4.9px) 0 0 / 28px 22px repeat-x; }
+.paper-window::before { top: 0; }
+.paper-window::after { bottom: 0; }
+#chart { display: block; width: 100%; height: clamp(320px, 48vh, 480px); touch-action: pan-y; cursor: col-resize; }
+.paper path { fill: none; stroke-width: 1; shape-rendering: crispEdges; }
+.paper .minor { stroke: var(--minor); }
+.paper .major { stroke: var(--major); }
+.paper text { font: 500 15px Changa, sans-serif; fill: var(--quiet); }
+.off { fill: rgb(255 255 255 / 0.72); }
+.off-name { font: 500 14px Changa, sans-serif; fill: var(--quiet); }
+.restart { stroke: var(--burgundy); stroke-width: 3; }
+.band { fill: rgb(31 109 125 / 0.15); }
+.start { fill: none; stroke: var(--knob); stroke-width: 1.3; opacity: 0.6; }
+.start-name { font: 500 15px Changa, sans-serif; fill: #14505d; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.limit { stroke: var(--alarm); stroke-width: 2; stroke-dasharray: 10 6; }
+.limit-name { font: 600 15px Changa, sans-serif; fill: var(--alarm); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.pen-line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
+.measured { fill: none; stroke: #b3541e; stroke-width: 2.5; stroke-dasharray: 2 4; stroke-linecap: round; }
+.measured-name { font: 600 15px Changa, sans-serif; fill: #8f3d0f; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.pen line { stroke: var(--ink); stroke-width: 1; opacity: 0.45; }
+.pen .reach { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.pen circle { fill: var(--rotor); stroke: var(--ink); stroke-width: 3; }
+.error { padding: 12px var(--side); background: #fbe3e6; color: #8d0e1f; font-weight: 500; }
+html[dir=rtl] .error { direction: rtl; }
