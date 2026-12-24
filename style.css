@@ -165,3 +165,21 @@ input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 
 .k-rotor::before { background: var(--rotor); }
 .k-shaft::before { background: #f8f9f4; }
 .words p { margin-block: 16px 26px; max-width: 60ch; }
+
+.how { padding: clamp(40px, 6vw, 88px) var(--side); }
+.how dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(24px, 4vw, 64px); margin-block-start: 28px; }
+.how dl > div { border-block-start: 2px solid var(--ink); padding-block-start: 14px; }
+.how dt { font-size: 1.25rem; font-weight: 600; margin-block-end: 8px; }
+
+.controller { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 80px); align-items: center; padding: clamp(36px, 5vw, 72px) var(--side); background: var(--burgundy); color: #fff; }
+.controller p { margin-block-start: 14px; max-width: 58ch; }
+.controller a { color: #fff; font-weight: 600; }
+.controller :focus-visible { outline-color: #fff; }
+pre { margin: 0; padding: 22px 24px; overflow-x: auto; background: var(--paper); color: var(--ink); font: 0.95rem/1.6 ui-monospace, "SF Mono", Consolas, "Liberation Mono", monospace; text-align: left; }
+
+.limits { padding: clamp(40px, 6vw, 80px) var(--side); }
+.limits ul { margin-block-start: 18px; padding-inline-start: 1.3em; display: grid; gap: 10px; max-width: 78ch; }
+.limits li::marker { color: var(--alarm); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; padding: 20px var(--side) 30px; border-block-start: 1px solid var(--edge); font-size: 0.95rem; color: var(--quiet); }
+footer a { display: inline-block; padding-block: 8px; }
