@@ -3,149 +3,75 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PMSM Rotor Temperature After Restart</title>
-<style>
-  body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: #f6f6f4; color: #1d1d1b; }
-  main { max-width: 880px; margin: 0 auto; padding: 32px 20px 60px; }
-  h1 { font-size: 24px; margin: 0 0 6px; }
-  p.lead { margin: 0 0 24px; color: #555; line-height: 1.5; }
-  .box { background: #fff; border: 1px solid #ddd; padding: 20px; margin-bottom: 20px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
-  label { display: block; font-size: 13px; color: #444; margin-bottom: 4px; }
-  input { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #bbb; font-size: 15px; }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
-  button { padding: 10px 16px; border: 1px solid #1d1d1b; background: #fff; cursor: pointer; font-size: 14px; }
-  button.main { background: #1d1d1b; color: #fff; }
-  .result { font-size: 18px; line-height: 1.6; }
-  .big { font-size: 34px; font-weight: bold; }
-  .error { color: #b00020; white-space: pre-line; }
-  table { border-collapse: collapse; width: 100%; font-size: 14px; margin-top: 12px; }
-  th, td { border-bottom: 1px solid #e3e3e3; padding: 6px 8px; text-align: right; }
-  th:first-child, td:first-child { text-align: left; }
-  small { color: #666; }
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Rotor temperature after a restart · PMSM thermal model</title>
+<meta name="description" content="When a motor's temperature monitor restarts, the rotor's temperature is unknown. This page estimates it from the readings since, with an interval that covers every possible start.">
+<meta name="theme-color" content="#101418">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main>
-  <h1>PMSM Rotor Temperature After a Monitoring Restart</h1>
-  <p class="lead">Enter the motor readings since the monitoring system restarted. The model does not know the rotor temperature before the restart, so it gives an estimate and an interval that covers all possible starting temperatures.</p>
-
-  <div class="box">
-    <div class="grid">
-      <div><label for="ambient">Ambient temperature (°C)</label><input id="ambient" type="number" step="any" value="24.1"></div>
-      <div><label for="coolant">Coolant temperature (°C)</label><input id="coolant" type="number" step="any" value="19.1"></div>
-      <div><label for="motor_speed">Motor speed (rpm)</label><input id="motor_speed" type="number" step="any" value="5000"></div>
-      <div><label for="i_d">Current i_d (A)</label><input id="i_d" type="number" step="any" value="-138.4"></div>
-      <div><label for="i_q">Current i_q (A)</label><input id="i_q" type="number" step="any" value="53.4"></div>
-      <div><label for="u_d">Voltage u_d (V)</label><input id="u_d" type="number" step="any" value="-96.4"></div>
-      <div><label for="u_q">Voltage u_q (V)</label><input id="u_q" type="number" step="any" value="87.2"></div>
-      <div><label for="minutes">Minutes since restart</label><input id="minutes" type="number" step="1" min="1" max="240" value="30"></div>
-    </div>
-    <div class="row">
-      <button class="main" onclick="run()">Predict</button>
-      <button onclick="example('heavy')">Example: heavy load</button>
-      <button onclick="example('light')">Example: light load</button>
-      <button onclick="example('stopped')">Example: motor stopped</button>
-    </div>
-    <p><small>The readings are kept constant for the whole time since the restart. Examples come from profile 17 of the dataset.</small></p>
+<header class="hero">
+  <div class="words">
+    <p class="kicker">Permanent magnet synchronous motor · thermal model</p>
+    <h1>How hot is the rotor <em>now</em>, if the monitor just restarted?</h1>
+    <p class="lead">A rotor's temperature cannot be measured while it spins, so it is estimated from the currents, voltages, speed and coolant. After a restart the estimator has lost its memory: it no longer knows how hot the rotor was. This model says what the readings since then allow, and how wide the doubt still is.</p>
   </div>
+  <figure class="motor">
+    <img src="photos/motor.webp" srcset="photos/motor-small.webp 600w, photos/motor.webp 1200w" sizes="(max-width: 860px) 100vw, 46vw" alt="A cut-away electric motor on a museum stand, its casing opened to show the windings and the rotor inside" width="1200" height="850">
+    <figcaption>A cut-away AC motor, Birla Industrial &amp; Technological Museum, Kolkata. Biswarup Ganguly, CC BY 3.0.</figcaption>
+  </figure>
+</header>
 
-  <div class="box" id="out"><span>Press Predict to see the result.</span></div>
+<main>
+  <section class="bench" aria-labelledby="inputs-title">
+    <form id="inputs" class="panel" novalidate>
+      <h2 id="inputs-title">Readings since the restart</h2>
+      <div class="examples" role="group" aria-label="Examples from profile 17">
+        <button type="button" data-example="heavy" aria-pressed="true">Heavy load</button>
+        <button type="button" data-example="light" aria-pressed="false">Light load</button>
+        <button type="button" data-example="stopped" aria-pressed="false">Stopped</button>
+      </div>
+      <div class="fields">
+        <label>Ambient <span class="unit">°C</span><input id="ambient" type="number" step="any" required></label>
+        <label>Coolant <span class="unit">°C</span><input id="coolant" type="number" step="any" required></label>
+        <label>Speed <span class="unit">rpm</span><input id="motor_speed" type="number" step="any" required></label>
+        <label>Current i<sub>d</sub> <span class="unit">A</span><input id="i_d" type="number" step="any" required></label>
+        <label>Current i<sub>q</sub> <span class="unit">A</span><input id="i_q" type="number" step="any" required></label>
+        <label>Voltage u<sub>d</sub> <span class="unit">V</span><input id="u_d" type="number" step="any" required></label>
+        <label>Voltage u<sub>q</sub> <span class="unit">V</span><input id="u_q" type="number" step="any" required></label>
+      </div>
+      <label class="time">Minutes since the restart <output id="minutes-out" for="minutes">30</output>
+        <input id="minutes" type="range" min="1" max="240" step="1" value="30">
+      </label>
+      <p class="note">The readings are held constant for the whole time. The examples are from profile 17 of the dataset.</p>
+    </form>
+
+    <section class="panel answer" aria-labelledby="answer-title" aria-live="polite">
+      <h2 id="answer-title">Rotor temperature</h2>
+      <p class="reading"><span id="estimate">–</span><span class="deg">°C</span></p>
+      <p id="range" class="range"></p>
+      <p id="error" class="error" hidden></p>
+      <svg id="chart" role="img" aria-label="Estimate and 90% interval by minute since the restart"></svg>
+      <p class="key"><i class="k-band"></i> 90% interval, covering every possible start <i class="k-line"></i> estimate</p>
+    </section>
+  </section>
+
+  <section class="how" aria-labelledby="how-title">
+    <h2 id="how-title">How the model works</h2>
+    <ol>
+      <li><b>Losses from the readings.</b> From the currents and voltages it forms the current and voltage magnitudes, the square of the current and the speed terms, which stand for copper and iron losses.</li>
+      <li><b>Three thermal paths.</b> Each feature passes through first-order filters with time constants of <span id="taus">2, 10 and 30</span> minutes, a linear stand-in for the heat paths between windings, magnets and coolant. Their weighted sum is the forced response.</li>
+      <li><b>The unknown start.</b> Whatever the rotor's temperature was at the restart, its trace fades with a time constant of <span id="start-tau">20</span> minutes. The interval adds every start from <span id="start-range">ambient − 3.9 to ambient + 84</span> °C, then a calibration margin of <span id="margin">2.9</span> °C, so it narrows as the minutes pass.</li>
+    </ol>
+  </section>
 </main>
 
-<script>
-const FIELDS = ["u_d", "u_q", "i_d", "i_q", "motor_speed", "ambient", "coolant"];
-const EXAMPLES = {
-  heavy:   {ambient: 24.1, coolant: 19.1, motor_speed: 5000, i_d: -138.4, i_q: 53.4, u_d: -96.4, u_q: 87.2},
-  light:   {ambient: 24.7, coolant: 18.8, motor_speed: 5000, i_d: -97.3, i_q: 0.8, u_d: -6.3, u_q: 130.8},
-  stopped: {ambient: 24.0, coolant: 19.0, motor_speed: 0, i_d: 0, i_q: 0, u_d: 0, u_q: 0},
-};
-const USE_API = ["localhost", "127.0.0.1"].includes(location.hostname);
-
-function example(name) {
-  for (const [k, v] of Object.entries(EXAMPLES[name])) document.getElementById(k).value = v;
-}
-
-function readForm() {
-  const row = {};
-  for (const f of FIELDS) {
-    const v = document.getElementById(f).value;
-    if (v === "") throw new Error("Please fill in " + f + ".");
-    row[f] = Number(v);
-  }
-  const minutes = Number(document.getElementById("minutes").value);
-  if (!(minutes >= 1 && minutes <= 240)) throw new Error("Minutes since restart must be between 1 and 240.");
-  return {row, minutes};
-}
-
-async function predictApi(row, minutes) {
-  const readings = Array(minutes * 120).fill(row);
-  const res = await fetch("/predict", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({readings}),
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error((data.details || [data.error]).join("\n"));
-  return data;
-}
-
-// Same model math as src/thermal.py, used when the page runs without the backend (online demo).
-let MODEL = null;
-async function predictLocal(row, minutes) {
-  if (!MODEL) MODEL = await (await fetch("model.json")).json();
-  const i_s = Math.hypot(row.i_d, row.i_q), u_s = Math.hypot(row.u_d, row.u_q);
-  const spd = row.motor_speed / 1000, i_s2 = i_s * i_s / 1e4;
-  const values = {...row, i_s, u_s, i_s2, spd, spd2: spd * spd, spd_is2: spd * i_s2};
-  const x = MODEL.inputs.map(name => values[name]).concat([1]);
-  const n = minutes * 6;
-  const a0 = Math.exp(-MODEL.step_seconds / (MODEL.start_tau * 60));
-  const base = new Array(n).fill(0);
-  MODEL.taus.forEach((tau, t) => {
-    const a = Math.exp(-MODEL.step_seconds / (tau * 60));
-    let s = new Array(x.length).fill(0);
-    for (let k = 0; k < n; k++) {
-      for (let j = 0; j < x.length; j++) base[k] += s[j] * MODEL.coef[t * x.length + j];
-      s = s.map((v, j) => a * v + (1 - a) * x[j]);
-    }
-  });
-  const history = [];
-  let last = null;
-  for (let k = 0; k < n; k++) {
-    const d = Math.pow(a0, k);
-    const low = d * (row.ambient + MODEL.low) + base[k] - MODEL.margin;
-    const high = d * (row.ambient + MODEL.high) + base[k] + MODEL.margin;
-    last = {estimate: (low + high) / 2, low, high};
-    if (k % 6 === 0) history.push({minute: k / 6, ...last});
-  }
-  const r = v => Math.round(v * 10) / 10;
-  return {minutes_since_restart: minutes, estimate: r(last.estimate), low: r(last.low), high: r(last.high),
-          history: history.map(h => ({minute: h.minute, estimate: r(h.estimate), low: r(h.low), high: r(h.high)}))};
-}
-
-async function run() {
-  const out = document.getElementById("out");
-  out.innerHTML = "Working...";
-  try {
-    const {row, minutes} = readForm();
-    const d = USE_API ? await predictApi(row, minutes) : await predictLocal(row, minutes);
-    const rows = d.history.filter(h => h.minute % 5 === 0)
-      .map(h => `<tr><td>${h.minute}</td><td>${h.estimate}</td><td>${h.low} to ${h.high}</td><td>${(h.high - h.low).toFixed(1)}</td></tr>`).join("");
-    out.innerHTML = `
-      <div class="result">
-        After <b>${d.minutes_since_restart} min</b> the rotor temperature is about
-        <div class="big">${d.estimate} °C</div>
-        It is between <b>${d.low} °C</b> and <b>${d.high} °C</b> (90% interval).
-      </div>
-      <table>
-        <tr><th>Minute</th><th>Estimate (°C)</th><th>Interval (°C)</th><th>Width (°C)</th></tr>
-        ${rows}
-      </table>
-      <p><small>${USE_API ? "Computed by the FastAPI backend." : "Online demo: computed in the browser with the same saved model."}</small></p>`;
-  } catch (e) {
-    out.innerHTML = `<div class="error">${e.message}</div>`;
-  }
-}
-</script>
+<footer>
+  <p>Data: Electric Motor Temperature, LEA department, Paderborn University, recorded on a permanent magnet synchronous motor test bench. Photograph: Biswarup Ganguly, CC BY 3.0, Wikimedia Commons. Type: Archivo and DM Mono, SIL Open Font License.</p>
+  <p>A course project in machine learning (CET351) by <a href="https://github.com/Mustafa-elsherif">Mustafa ElSherif</a>. The page runs the saved model in your browser; nothing is sent anywhere.</p>
+</footer>
+<script type="module" src="app.mjs"></script>
 </body>
 </html>
