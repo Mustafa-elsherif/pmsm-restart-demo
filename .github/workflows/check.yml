@@ -20,8 +20,12 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-      - name: The model gives the original answers and behaves physically
-        run: node --test tests/thermal.test.mjs
+      - name: The model, the logs and the C code
+        run: node --test tests/*.test.mjs
+      - name: The C code with clang as well
+        run: node --test tests/embedded.test.mjs
+        env:
+          CC: clang
   page:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -33,7 +37,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install playwright==1.66.1
-      - name: The page works offline on a phone and a desk screen
+      - name: The page works offline on two phones and a desk screen, in two languages
         run: python tests/browser_smoke.py
         env:
           BROWSER_CHANNEL: chrome
