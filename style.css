@@ -183,3 +183,21 @@ pre { margin: 0; padding: 22px 24px; overflow-x: auto; background: var(--paper);
 
 footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 40px; padding: 20px var(--side) 30px; border-block-start: 1px solid var(--edge); font-size: 0.95rem; color: var(--quiet); }
 footer a { display: inline-block; padding-block: 8px; }
+
+@media (max-width: 860px) {
+  .opening, .desk, .why, .controller { grid-template-columns: minmax(0, 1fr); }
+  .opening img { max-height: 260px; }
+  .opening { padding-block-start: 24px; }
+  .how dl { grid-template-columns: minmax(0, 1fr); }
+  .bar .name { flex-basis: 100%; }
+  .bar { padding-block-start: 10px; }
+}
+@media (max-width: 640px) {
+  .scale output { padding: 0 18px 0 0; font-size: 1.05rem; }
+  .blocks-lane { padding-inline: 14px; }
+  .blocks { flex-wrap: wrap; gap: 6px; }
+  .block { flex: 1 1 28% !important; border: 0; }
+  .off-name { font-size: 12px; }
+  .paper text { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
