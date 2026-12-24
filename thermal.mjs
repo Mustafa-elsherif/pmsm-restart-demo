@@ -1,5 +1,4 @@
-// The saved thermal model of the CET351 project, as a plain function the page and the tests share.
-// It mirrors src/thermal.py of the course repository step for step.
+// The thermal model as plain functions that the page and the tests share.
 
 /** Features the model reads, computed from one row of motor readings. */
 export function features(row) {
@@ -55,6 +54,80 @@ export function predict(model, row, minutes) {
   const r = (v) => Math.round(v * 10) / 10;
   const round = (h) => ({ minute: h.minute, estimate: r(h.estimate), low: r(h.low), high: r(h.high) });
   return { minutes_since_restart: minutes, ...round(last), history: history.map(round) };
+}
+
+/** The model's input vector for one row of readings, with the constant term last. */
+function inputs(model, row) {
+  const values = features(row);
+  return model.inputs.map((name) => {
+    const v = values[name];
+    if (!Number.isFinite(v)) throw new TypeError("missing or invalid reading: " + name);
+    return v;
+  }).concat([1]);
+}
+
+/**
+ * The same model over a programme of blocks, each with its own readings and length.
+ *
+ * Returns one value per model step from the restart on: `forced` is what the readings since
+ * then explain, `fade` is the share of the unknown start that is left. A rotor that was
+ * `offset` degrees above ambient at the restart is now at fade * (ambient + offset) + forced.
+ */
+export function simulate(model, blocks) {
+  if (!blocks.length) throw new RangeError("the programme needs at least one block");
+  const perMinute = 60 / model.step_seconds;
+  const total = blocks.reduce((sum, b) => sum + b.minutes, 0);
+  if (!(blocks.every((b) => Number.isInteger(b.minutes) && b.minutes >= 1) && total <= 240)) {
+    throw new RangeError("blocks must be whole minutes and at most 240 in all");
+  }
+  const n = total * perMinute;
+  const ambient = blocks[0].row.ambient;
+  const width = model.inputs.length + 1;
+  const keep = model.taus.map((tau) => Math.exp(-model.step_seconds / (tau * 60)));
+  const fadeStep = Math.exp(-model.step_seconds / (model.start_tau * 60));
+  const state = new Float64Array(width * keep.length);
+  const forced = new Float64Array(n);
+  const fade = new Float64Array(n);
+  let k = 0;
+  for (const block of blocks) {
+    const x = inputs(model, block.row);
+    for (const end = k + block.minutes * perMinute; k < end; k++) {
+      fade[k] = Math.pow(fadeStep, k);
+      let sum = 0;
+      for (let i = 0; i < state.length; i++) {
+        sum += state[i] * model.coef[i];
+        const a = keep[Math.floor(i / width)];
+        state[i] = a * state[i] + (1 - a) * x[i % width];
+      }
+      forced[k] = sum;
+    }
+  }
+  const at = (i, offset) => fade[i] * (ambient + offset) + forced[i];
+  return {
+    steps: n,
+    perMinute,
+    minutes: total,
+    ambient,
+    forced,
+    fade,
+    at,
+    low: (i) => at(i, model.low) - model.margin,
+    high: (i) => at(i, model.high) + model.margin,
+    estimate: (i) => at(i, (model.low + model.high) / 2),
+  };
+}
+
+/** First minute at which the interval is no wider than `width` °C, or null. */
+export function narrowAt(run, width) {
+  for (let i = 0; i < run.steps; i++) if (run.high(i) - run.low(i) <= width) return i / run.perMinute;
+  return null;
+}
+
+/** The minute from which even the hottest start stays under `limit` °C to the end, or null. */
+export function underFrom(run, limit) {
+  let i = run.steps;
+  while (i > 0 && run.high(i - 1) < limit) i--;
+  return i === run.steps ? null : i / run.perMinute;
 }
 
 /** Readings from profile 17 of the dataset, used as examples on the page. */
