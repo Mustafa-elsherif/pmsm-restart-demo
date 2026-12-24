@@ -135,3 +135,13 @@ html[lang=ar] .says strong { line-height: 1.5; }
 .dial { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; gap: 16px; }
 .dial output { font-weight: 650; font-size: 1.15rem; text-align: end; }
 .note { margin-block-start: 22px; font-size: 0.95rem; color: var(--quiet); }
+
+/* Sliders are the instrument's knobs on a rail. */
+input[type=range] { appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: var(--edge); }
+input[type=range]::-moz-range-track { height: 4px; background: var(--edge); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 26px; height: 26px; margin-top: -11px; border-radius: 50%; border: 3px solid #fff; background: var(--knob); box-shadow: 0 0 0 1px var(--ink); }
+input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; border: 3px solid #fff; background: var(--knob); box-shadow: 0 0 0 1px var(--ink); }
+.scale input::-webkit-slider-runnable-track { background: rgb(255 255 255 / 0.5); }
+.scale input::-moz-range-track { background: rgb(255 255 255 / 0.5); }
+.scale input:focus-visible { outline-color: #fff; outline-offset: -4px; }
