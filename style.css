@@ -30,3 +30,16 @@ h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.15rem); font-weight: 600; }
 a { color: var(--knob); text-underline-offset: 4px; }
 :focus-visible { outline: 3px solid var(--knob); outline-offset: 3px; }
 .away { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Header */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 60px; padding: 6px var(--side); background: var(--burgundy); color: #fff; }
+.bar a, .bar button { min-height: 44px; display: inline-flex; align-items: center; padding: 0; border: 0; background: none; color: #fff; font: 500 1rem Changa, sans-serif; text-decoration: none; cursor: pointer; }
+.bar :is(a, button):hover { text-decoration: underline; }
+.bar .name { margin-inline-end: auto; font-weight: 600; font-size: 1.1rem; }
+.bar :focus-visible { outline-color: #fff; }
+
+.opening { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 400px); align-items: center; gap: clamp(28px, 6vw, 96px); padding: clamp(28px, 5vw, 64px) var(--side) clamp(28px, 4vw, 48px); }
+.opening p { max-width: 62ch; margin-block-start: 20px; font-size: 1.14rem; color: var(--quiet); }
+figure img { display: block; width: 100%; height: auto; }
+.opening img { max-height: 400px; object-fit: cover; object-position: 50% 62%; }
+figcaption { margin-block-start: 6px; font-size: 0.86rem; line-height: 1.5; color: var(--quiet); }
