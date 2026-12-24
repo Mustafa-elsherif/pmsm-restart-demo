@@ -1,0 +1,17 @@
+{
+ "heavy": {
+  "estimate": 75.9,
+  "low": 63.1,
+  "high": 88.7
+ },
+ "light": {
+  "estimate": 57.7,
+  "low": 44.9,
+  "high": 70.5
+ },
+ "stopped": {
+  "estimate": 40.2,
+  "low": 27.4,
+  "high": 53
+ }
+}
