@@ -90,3 +90,48 @@ html[dir=rtl] .error { direction: rtl; }
 .block.from-log { background: var(--paper); }
 .block[aria-pressed=true] { box-shadow: inset 0 -7px 0 var(--ink); }
 .block:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 64px); align-items: start; padding: clamp(28px, 4vw, 52px) var(--side); }
+.plate { background: var(--plate); border: 1px solid var(--edge); padding: 22px clamp(16px, 2vw, 28px); }
+.kinds, .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.plate button { min-height: 44px; padding: 6px 16px; border: 1px solid var(--edge); border-radius: 3px; background: #fff; color: var(--ink); font: 500 1rem Changa, sans-serif; cursor: pointer; }
+.plate button:hover:not(:disabled) { border-color: var(--knob); color: var(--knob); }
+.plate button:disabled { opacity: 0.45; cursor: not-allowed; }
+.kinds button[aria-pressed=true] { background: var(--knob); border-color: var(--knob); color: #fff; }
+.long { display: block; margin-block: 18px 10px; font-weight: 500; }
+.long output { font-weight: 650; }
+fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px 28px; margin: 0 0 20px; padding: 0; border: 0; }
+legend { padding: 0 0 6px; font-weight: 500; }
+fieldset label { display: grid; grid-template-columns: minmax(0, 1fr) 6.2rem 2.2rem; align-items: center; gap: 8px; border-block-end: 1px solid var(--edge); }
+fieldset input { width: 100%; min-height: 44px; border: 0; background: none; color: var(--ink); font: 600 1.1rem Changa, sans-serif; text-align: end; direction: ltr; appearance: textfield; }
+fieldset input:focus-visible { outline-offset: -2px; background: #fff; }
+fieldset input:invalid { background: #fbe3e6; }
+fieldset:disabled { opacity: 0.5; }
+fieldset i { direction: ltr; unicode-bidi: isolate; font-style: normal; font-size: 0.92rem; color: var(--quiet); }
+
+.log { margin-block-start: 24px; padding-block-start: 18px; border-block-start: 2px solid var(--ink); }
+.log h3 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.log > p { margin-block: 4px 14px; font-size: 0.95rem; line-height: 1.55; color: var(--quiet); }
+html[lang=ar] .log > p { line-height: 1.75; }
+.log .row { align-items: center; }
+.rate { display: inline-flex; align-items: center; gap: 10px; font-size: 0.98rem; }
+.rate input { width: 4.6rem; min-height: 44px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 3px; background: #fff; color: var(--ink); font: 600 1rem Changa, sans-serif; direction: ltr; }
+.file { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 6px 16px; border: 1px solid var(--edge); border-radius: 3px; background: #fff; font-weight: 500; cursor: pointer; }
+.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.file:hover { border-color: var(--knob); color: var(--knob); }
+.file:focus-within { outline: 3px solid var(--knob); outline-offset: 3px; }
+.log .log-says { margin-block: 14px 0; color: var(--ink); font-weight: 500; }
+.log .log-says:empty { margin: 0; }
+.log .log-says.bad { color: #a40f24; }
+.plain { margin-block-start: 14px; padding: 8px 0; min-height: 44px; border: 0; background: none; color: var(--knob); font: 500 1rem Changa, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+
+.says { font-size: 1.2rem; }
+.says strong { display: block; font-size: clamp(2rem, 1.4rem + 2.4vw, 3.3rem); font-weight: 650; line-height: 1.2; }
+html[lang=ar] .says strong { line-height: 1.5; }
+.middle { color: var(--quiet); }
+.middle b { color: var(--ink); font-weight: 650; }
+.question { margin-block-start: 22px; padding-block-start: 16px; border-block-start: 2px solid var(--ink); }
+.question label { font-weight: 600; font-size: 1.1rem; }
+.dial { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; align-items: center; gap: 16px; }
+.dial output { font-weight: 650; font-size: 1.15rem; text-align: end; }
+.note { margin-block-start: 22px; font-size: 0.95rem; color: var(--quiet); }
