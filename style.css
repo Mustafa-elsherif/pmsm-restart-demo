@@ -74,3 +74,19 @@ figcaption { margin-block-start: 6px; font-size: 0.86rem; line-height: 1.5; colo
 .pen circle { fill: var(--rotor); stroke: var(--ink); stroke-width: 3; }
 .error { padding: 12px var(--side); background: #fbe3e6; color: #8d0e1f; font-weight: 500; }
 html[dir=rtl] .error { direction: rtl; }
+
+/* The programme sits under the paper, on the same minutes. */
+.programme { background: var(--burgundy); color: #fff; padding-block: 14px 22px; }
+.programme h2 { font-size: 1.05rem; font-weight: 500; padding-inline: var(--side); margin-block-end: 8px; }
+.blocks-lane { direction: ltr; padding-inline: var(--from, 100px) var(--to, 40px); }
+.blocks { display: flex; }
+.block { flex: 1 1 0; min-width: 0; min-height: 60px; padding: 6px 10px; display: grid; align-content: center; justify-items: start; border: 0; border-inline-end: 3px solid var(--burgundy); background: #fff; color: var(--ink); font: inherit; line-height: 1.25; text-align: start; cursor: pointer; overflow: hidden; }
+.block:last-child { border-inline-end: 0; }
+.block b { font-weight: 600; white-space: nowrap; }
+.block span { font-size: 0.92rem; white-space: nowrap; }
+.block.heavy { background: #f0a24a; }
+.block.light { background: #f6dfb4; }
+.block.stopped { background: var(--knob-soft); }
+.block.from-log { background: var(--paper); }
+.block[aria-pressed=true] { box-shadow: inset 0 -7px 0 var(--ink); }
+.block:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
