@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+title: Rotor temperature after a restart
+message: If you use this work, please cite it.
+type: software
+authors:
+  - family-names: ElSherif
+    given-names: Mustafa
+repository-code: https://github.com/Mustafa-elsherif/pmsm-restart-demo
+url: https://mustafa-elsherif.github.io/pmsm-restart-demo/
+license: MIT
+version: 1.0.0
+date-released: 2026-12-24
