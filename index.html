@@ -5,72 +5,172 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>Rotor temperature after a restart · PMSM thermal model</title>
-<meta name="description" content="When a motor's temperature monitor restarts, the rotor's temperature is unknown. This page estimates it from the readings since, with an interval that covers every possible start.">
-<meta name="theme-color" content="#101418">
+<title>Rotor temperature after a restart</title>
+<meta name="description" content="A motor's temperature monitor restarts and forgets. This recorder shows how hot the rotor can be, minute by minute, wherever it started.">
+<meta name="theme-color" content="#571a22">
+<meta property="og:type" content="website">
+<meta property="og:title" content="The monitor restarted. How hot is the rotor?">
+<meta property="og:description" content="A thermal model on chart-recorder paper: every possible start, and how the doubt closes.">
+<meta property="og:image" content="https://mustafa-elsherif.github.io/pmsm-restart-demo/docs/images/preview.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/changa-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="hero">
-  <div class="words">
-    <p class="kicker">Permanent magnet synchronous motor · thermal model</p>
-    <h1>How hot is the rotor <em>now</em>, if the monitor just restarted?</h1>
-    <p class="lead">A rotor's temperature cannot be measured while it spins, so it is estimated from the currents, voltages, speed and coolant. After a restart the estimator has lost its memory: it no longer knows how hot the rotor was. This model says what the readings since then allow, and how wide the doubt still is.</p>
-  </div>
-  <figure class="motor">
-    <img src="photos/motor.webp" srcset="photos/motor-small.webp 600w, photos/motor.webp 1200w" sizes="(max-width: 860px) 100vw, 46vw" alt="A cut-away electric motor on a museum stand, its casing opened to show the windings and the rotor inside" width="1200" height="850">
-    <figcaption>A cut-away AC motor, Birla Industrial &amp; Technological Museum, Kolkata. Biswarup Ganguly, CC BY 3.0.</figcaption>
-  </figure>
+<header class="bar">
+  <a class="name" href="./" data-t="title">Rotor temperature after a restart</a>
+  <button type="button" id="language" lang="ar">العربية</button>
+  <a href="https://github.com/Mustafa-elsherif/pmsm-restart-demo" data-t="code">Source code</a>
 </header>
 
 <main>
-  <section class="bench" aria-labelledby="inputs-title">
-    <form id="inputs" class="panel" novalidate>
-      <h2 id="inputs-title">Readings since the restart</h2>
-      <div class="examples" role="group" aria-label="Examples from profile 17">
-        <button type="button" data-example="heavy" aria-pressed="true">Heavy load</button>
-        <button type="button" data-example="light" aria-pressed="false">Light load</button>
-        <button type="button" data-example="stopped" aria-pressed="false">Stopped</button>
-      </div>
-      <div class="fields">
-        <label>Ambient <span class="unit">°C</span><input id="ambient" type="number" step="any" required></label>
-        <label>Coolant <span class="unit">°C</span><input id="coolant" type="number" step="any" required></label>
-        <label>Speed <span class="unit">rpm</span><input id="motor_speed" type="number" step="any" required></label>
-        <label>Current i<sub>d</sub> <span class="unit">A</span><input id="i_d" type="number" step="any" required></label>
-        <label>Current i<sub>q</sub> <span class="unit">A</span><input id="i_q" type="number" step="any" required></label>
-        <label>Voltage u<sub>d</sub> <span class="unit">V</span><input id="u_d" type="number" step="any" required></label>
-        <label>Voltage u<sub>q</sub> <span class="unit">V</span><input id="u_q" type="number" step="any" required></label>
-      </div>
-      <label class="time">Minutes since the restart <output id="minutes-out" for="minutes">30</output>
-        <input id="minutes" type="range" min="1" max="240" step="1" value="30">
-      </label>
-      <p class="note">The readings are held constant for the whole time. The examples are from profile 17 of the dataset.</p>
-    </form>
-
-    <section class="panel answer" aria-labelledby="answer-title" aria-live="polite">
-      <h2 id="answer-title">Rotor temperature</h2>
-      <p class="reading"><span id="estimate">–</span><span class="deg">°C</span></p>
-      <p id="range" class="range"></p>
-      <p id="error" class="error" hidden></p>
-      <svg id="chart" role="img" aria-label="Estimate and 90% interval by minute since the restart"></svg>
-      <p class="key"><i class="k-band"></i> 90% interval, covering every possible start <i class="k-line"></i> estimate</p>
-    </section>
+  <section class="opening">
+    <div>
+      <h1 data-t="headline">The monitor restarted. How hot is the rotor?</h1>
+      <p data-t="lead"></p>
+    </div>
+    <figure>
+      <img src="photos/recorder.webp" srcset="photos/recorder-small.webp 560w, photos/recorder.webp 960w" sizes="(max-width: 860px) 100vw, 400px" width="960" height="980" alt="A Kipp &amp; Zonen chart recorder: aluminium panel, blue knobs and a pen trace on perforated paper">
+      <figcaption>Kipp &amp; Zonen Micrograph BD5. <span data-t="photoBy">Photo</span>: Wusel007, CC BY-SA 3.0</figcaption>
+    </figure>
   </section>
 
-  <section class="how" aria-labelledby="how-title">
-    <h2 id="how-title">How the model works</h2>
-    <ol>
-      <li><b>Losses from the readings.</b> From the currents and voltages it forms the current and voltage magnitudes, the square of the current and the speed terms, which stand for copper and iron losses.</li>
-      <li><b>Three thermal paths.</b> Each feature passes through first-order filters with time constants of <span id="taus">2, 10 and 30</span> minutes, a linear stand-in for the heat paths between windings, magnets and coolant. Their weighted sum is the forced response.</li>
-      <li><b>The unknown start.</b> Whatever the rotor's temperature was at the restart, its trace fades with a time constant of <span id="start-tau">20</span> minutes. The interval adds every start from <span id="start-range">ambient − 3.9 to ambient + 84</span> °C, then a calibration margin of <span id="margin">2.9</span> °C, so it narrows as the minutes pass.</li>
-    </ol>
+  <form id="form" novalidate>
+    <section class="recorder" aria-labelledby="recorder-title">
+      <h2 id="recorder-title" class="away" data-t="chart"></h2>
+      <div class="scale lane">
+        <label class="away" for="minute" data-t="minute"></label>
+        <output id="minute-out" for="minute">0</output>
+        <input id="minute" type="range" min="0" max="110" step="1" value="110">
+      </div>
+      <div class="paper-window">
+        <svg id="chart" role="img"></svg>
+      </div>
+      <p id="error" class="error" role="alert" hidden></p>
+    </section>
+
+    <section class="programme" aria-labelledby="programme-title">
+      <h2 id="programme-title" data-t="programme"></h2>
+      <div class="lane blocks-lane"><div id="blocks" class="blocks" role="group" aria-labelledby="programme-title"></div></div>
+    </section>
+
+    <section class="desk">
+      <div class="plate">
+        <div class="kinds" role="group">
+          <button type="button" id="kind-heavy" data-t="heavy" aria-pressed="false"></button>
+          <button type="button" id="kind-light" data-t="light" aria-pressed="false"></button>
+          <button type="button" id="kind-stopped" data-t="stopped" aria-pressed="false"></button>
+          <button type="button" id="kind-own" data-t="own" aria-pressed="false"></button>
+        </div>
+        <label class="long"><span><span data-t="length"></span> <output id="length-out" for="length"></output></span>
+          <input id="length" type="range" min="1" max="240" step="1">
+        </label>
+        <fieldset>
+          <legend data-t="readings"></legend>
+          <label><span data-t="ambient"></span><input id="ambient" type="number" step="any" required><i>°C</i></label>
+          <label><span data-t="coolant"></span><input id="coolant" type="number" step="any" required><i>°C</i></label>
+          <label><span data-t="motor_speed"></span><input id="motor_speed" type="number" step="any" required><i>rpm</i></label>
+          <label><span data-t="i_d"></span><input id="i_d" type="number" step="any" required><i>A</i></label>
+          <label><span data-t="i_q"></span><input id="i_q" type="number" step="any" required><i>A</i></label>
+          <label><span data-t="u_d"></span><input id="u_d" type="number" step="any" required><i>V</i></label>
+          <label><span data-t="u_q"></span><input id="u_q" type="number" step="any" required><i>V</i></label>
+        </fieldset>
+        <div class="row" id="edit">
+          <button type="button" id="add" data-t="add"></button>
+          <button type="button" id="remove" data-t="remove"></button>
+          <button type="button" id="share" data-t="share"></button>
+        </div>
+        <div class="log">
+          <h3 data-t="logTitle"></h3>
+          <p data-t="logBody"></p>
+          <div class="row">
+            <label class="rate"><span data-t="rate"></span><input id="rate" type="number" min="0.1" max="10" step="any" value="0.5"></label>
+            <label class="file"><input id="log" type="file" accept=".csv,.tsv,.txt,text/csv"><span data-t="choose"></span></label>
+            <button type="button" id="sample" data-t="sample"></button>
+          </div>
+          <p id="log-says" class="log-says" role="status"></p>
+        </div>
+      </div>
+
+      <div class="answer">
+        <div aria-live="polite">
+          <p class="says"><span data-t="rotor"></span> <strong id="range"></strong> <span id="at"></span></p>
+          <p class="middle"><span data-t="estimate"></span> <b id="estimate"></b></p>
+        </div>
+        <div class="question">
+          <label for="limit" data-t="safe"></label>
+          <div class="dial"><input id="limit" type="range" min="50" max="140" step="5" value="90"><output id="limit-out" for="limit"></output></div>
+          <p id="safe-answer" aria-live="polite"></p>
+        </div>
+        <div class="question">
+          <label for="trust" data-t="trust"></label>
+          <div class="dial"><input id="trust" type="range" min="6" max="60" step="1" value="15"><output id="trust-out" for="trust"></output></div>
+          <p id="trust-answer" aria-live="polite"></p>
+        </div>
+        <p class="note" data-t="interval"></p>
+        <button type="button" id="save" class="plain" data-t="save"></button>
+      </div>
+    </section>
+  </form>
+
+  <section class="why">
+    <div class="drawing">
+      <svg id="motor" role="img"></svg>
+      <ul>
+        <li class="k-water" data-t="partCoolant"></li>
+        <li class="k-coils" data-t="partWinding"></li>
+        <li class="k-rotor" data-t="partRotor"></li>
+        <li class="k-shaft" data-t="partShaft"></li>
+      </ul>
+    </div>
+    <div class="words">
+      <h2 data-t="whyTitle"></h2>
+      <p data-t="whyBody"></p>
+      <figure>
+        <img id="photo" src="photos/motor.webp" srcset="photos/motor-small.webp 600w, photos/motor.webp 1200w" sizes="(max-width: 860px) 100vw, 560px" width="1200" height="850" loading="lazy" alt="">
+        <figcaption><span data-t="photoMotor"></span> <span data-t="photoBy">Photo</span>: Biswarup Ganguly, CC BY 3.0</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="how">
+    <h2 data-t="howTitle"></h2>
+    <dl>
+      <div><dt data-t="how1Title"></dt><dd id="how-1"></dd></div>
+      <div><dt data-t="how2Title"></dt><dd id="how-2"></dd></div>
+      <div><dt data-t="how3Title"></dt><dd id="how-3"></dd></div>
+    </dl>
+  </section>
+
+  <section class="controller">
+    <div>
+      <h2 data-t="cTitle"></h2>
+      <p data-t="cBody"></p>
+      <p><a href="https://github.com/Mustafa-elsherif/pmsm-restart-demo/tree/main/embedded" data-t="cLink"></a></p>
+    </div>
+    <pre dir="ltr" tabindex="0"><code>static rr_state state;
+
+void monitor_start(float ambient) {
+  rr_restart(&amp;state, ambient);
+}
+
+void every_ten_seconds(const rr_reading *r) {
+  rr_answer a;
+  if (rr_step(&amp;state, r, &amp;a) == 0 &amp;&amp; a.high &gt; MAGNET_LIMIT)
+    reduce_current();
+}</code></pre>
+  </section>
+
+  <section class="limits">
+    <h2 data-t="limitsTitle"></h2>
+    <ul id="limits"></ul>
   </section>
 </main>
 
 <footer>
-  <p>Data: Electric Motor Temperature, LEA department, Paderborn University, recorded on a permanent magnet synchronous motor test bench. Photograph: Biswarup Ganguly, CC BY 3.0, Wikimedia Commons. Type: Archivo and DM Mono, SIL Open Font License.</p>
-  <p>A course project in machine learning (CET351) by <a href="https://github.com/Mustafa-elsherif">Mustafa ElSherif</a>. The page runs the saved model in your browser; nothing is sent anywhere.</p>
+  <p data-t="by"></p>
+  <p><span data-t="data"></span> <a href="https://github.com/Mustafa-elsherif/pmsm-restart-demo/blob/main/CREDITS.md" data-t="credits"></a></p>
 </footer>
 <script type="module" src="app.mjs"></script>
 </body>
