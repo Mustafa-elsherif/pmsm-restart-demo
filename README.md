@@ -28,6 +28,10 @@ This project answers the question that is left: **given only the readings since 
 - It takes a programme of loads, or [a log from a real motor](#read-your-own-log).
 - It runs in the browser, in English and Arabic, and as [164 bytes of state on a microcontroller](embedded/).
 
+## How it works
+
+![How it works. Seven starts: From cold to hot, because nobody knows which is true. Load: Current and speed, from blocks or a log. Thermal model: Three time constants, 39 weights. The range narrows: Every start is pulled towards the same answer. Two answers: When it is narrow enough, and when the magnets are safe.](docs/diagrams/how-it-works.webp)
+
 ## Read your own log
 
 ![A log on the recorder, with the invented rotor line running into the estimate](docs/images/log.webp)
